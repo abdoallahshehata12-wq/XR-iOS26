@@ -20,9 +20,10 @@ from .ramdisk_deploy import build_ssh_opts, select_usbmux_device
 from .system_plan import TARGETS
 from .volume_check import IDENTITY_COMMAND, VOLUME_COMMAND, assess, parse_volumes
 
-MOUNTS = {"XR26-System": "/mnt9", "XR26-SysOS": "/mnt10", "XR26-AppOS": "/mnt11"}
-EXPECTED_DEVICES = {"XR26-System": "/dev/disk1s9", "XR26-SysOS": "/dev/disk1s10",
-                    "XR26-AppOS": "/dev/disk1s11"}
+from .layout import XR26_EXPECTED_DEVICES as MOUNTS_EXPECTED_DEVICES, XR26_MOUNTS as LAYOUT_MOUNTS
+
+MOUNTS = dict(LAYOUT_MOUNTS)
+EXPECTED_DEVICES = dict(MOUNTS_EXPECTED_DEVICES)
 ORDER = ("XR26-SysOS", "XR26-AppOS", "XR26-System")
 
 
@@ -488,7 +489,7 @@ def populate(plan: dict, remote) -> dict:
                 raise ValueError(f"目标卷已有不匹配的安装标记: {name}")
             if not existing and name not in created:
                 raise ValueError(f"已有 {name} 卷缺少安装标记，拒绝覆盖")
-            stage_mount = "/mnt11" if name == "XR26-System" else "/mnt9"
+            stage_mount = MOUNTS["XR26-AppOS"] if name == "XR26-System" else MOUNTS["XR26-System"]
             staged = stage_mount + "/_xr26_stage/" + name + ".dmg"
             if existing != expected_synced:
                 remote.run(f"/bin/cat > {_quote(marker)}", _marker_content(name, record["sha384"], "in_progress"))

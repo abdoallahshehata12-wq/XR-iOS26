@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from .trustcache import missing_cdhashes
+from .layout import NATIVE_SYSTEM_DEVICE, NATIVE_SYSTEM_MOUNT, PREBOOT_DEVICE, XR26_EXPECTED_DEVICES, XR26_MOUNTS
 
 DEFAULT_RAMDISK_BOOT = Path("maintenance-candidate-v12o/boot.sh")
 DEFAULT_SSH_KEY = Path("ssh_key")
@@ -224,41 +225,42 @@ def deploy_fixes(
 
         from .volume_check import IDENTITY_COMMAND, VOLUME_COMMAND, assess, parse_volumes
         layout = assess(parse_volumes(ssh(VOLUME_COMMAND)), ssh(IDENTITY_COMMAND))
-        if not layout["layout_valid"] or layout["target_volumes"]["XR26-System"] != "/dev/disk1s9":
-            raise ValueError("设备卷布局不符合 disk1s9 安装要求: " + "; ".join(layout["issues"]))
+        if not layout["layout_valid"] or layout["target_volumes"]["XR26-System"] != XR26_EXPECTED_DEVICES["XR26-System"]:
+            raise ValueError(f"设备卷布局不符合 {XR26_EXPECTED_DEVICES['XR26-System']} 安装要求: " + "; ".join(layout["issues"]))
 
         ssh(
-            "/bin/mkdir -p /mnt1 /mnt9 /mnt11 2>/dev/null || true; "
+            f"/bin/mkdir -p {NATIVE_SYSTEM_MOUNT} {XR26_MOUNTS['XR26-System']} {XR26_MOUNTS['XR26-AppOS']} 2>/dev/null || true; "
             'M=$(/sbin/mount); '
-            'case "$M" in *" on /mnt1 "*) ;; *) /sbin/mount_apfs -o ro /dev/disk1s1 /mnt1 ;; esac && '
-            'case "$M" in *" on /mnt9 "*) ;; *) /sbin/mount_apfs /dev/disk1s9 /mnt9 ;; esac && '
-            'case "$M" in *" on /mnt11 "*) ;; *) /sbin/mount_apfs /dev/disk1s6 /mnt11 ;; esac'
+            f'case "$M" in *" on {NATIVE_SYSTEM_MOUNT} "*) ;; *) /sbin/mount_apfs -o ro {NATIVE_SYSTEM_DEVICE} {NATIVE_SYSTEM_MOUNT} ;; esac && '
+            f'case "$M" in *" on {XR26_MOUNTS['XR26-System']} "*) ;; *) /sbin/mount_apfs {XR26_EXPECTED_DEVICES['XR26-System']} {XR26_MOUNTS['XR26-System']} ;; esac && '
+            f'case "$M" in *" on {XR26_MOUNTS['XR26-AppOS']} "*) ;; *) /sbin/mount_apfs {PREBOOT_DEVICE} {XR26_MOUNTS['XR26-AppOS']} ;; esac'
         )
 
         # Backup cameracaptured once if not backed up
-        ssh("[ -f /mnt9/usr/libexec/cameracaptured.orig ] || /bin/cat /mnt9/usr/libexec/cameracaptured > /mnt9/usr/libexec/cameracaptured.orig")
+        sys_mnt = XR26_MOUNTS["XR26-System"]
+        ssh(f"[ -f {sys_mnt}/usr/libexec/cameracaptured.orig ] || /bin/cat {sys_mnt}/usr/libexec/cameracaptured > {sys_mnt}/usr/libexec/cameracaptured.orig")
 
         dirs = sorted({str(Path(rel).parent) for _, rel, _ in all_items})
-        ssh("/bin/mkdir -p " + " ".join(f"'/mnt9/{d}'" for d in dirs))
+        ssh("/bin/mkdir -p " + " ".join(f"'{sys_mnt}/{d}'" for d in dirs))
 
         mtree_entries: list[tuple[str, int, str]] = []
         for idx, (src, rel, mode) in enumerate(all_items, 1):
             data = src.read_bytes()
-            ssh(f"/bin/cat > '/mnt9/{rel}'", stdin_bytes=data)
+            ssh(f"/bin/cat > '{sys_mnt}/{rel}'", stdin_bytes=data)
             mtree_entries.append((rel, len(data), mode))
             if idx % 25 == 0 or idx == len(all_items):
                 print(f"  [{idx}/{len(all_items)}] uploaded {rel}", flush=True)
 
         spec = build_mtree_spec(mtree_entries)
-        ssh("/usr/sbin/mtree -U -e -p /mnt9 >/dev/null", stdin_bytes=spec)
-        diff = ssh("/usr/sbin/mtree -e -p /mnt9", stdin_bytes=spec)
+        ssh(f"/usr/sbin/mtree -U -e -p {sys_mnt} >/dev/null", stdin_bytes=spec)
+        diff = ssh(f"/usr/sbin/mtree -e -p {sys_mnt}", stdin_bytes=spec)
         if diff.strip():
             raise RuntimeError("mtree 校验失败:\n" + diff)
 
         ssh(
-            "/usr/local/bin/xr26_fastcopy --umount /mnt1 2>&1 || true; "
-            "/usr/local/bin/xr26_fastcopy --umount /mnt9 2>&1 || true; "
-            "/usr/local/bin/xr26_fastcopy --umount /mnt11 2>&1 || true"
+            f"/usr/local/bin/xr26_fastcopy --umount {NATIVE_SYSTEM_MOUNT} 2>&1 || true; "
+            f"/usr/local/bin/xr26_fastcopy --umount {XR26_MOUNTS['XR26-System']} 2>&1 || true; "
+            f"/usr/local/bin/xr26_fastcopy --umount {XR26_MOUNTS['XR26-AppOS']} 2>&1 || true"
         )
         ssh("/sbin/reboot", check=False)
         return {"dry_run": False, "deployed_files": len(all_items), "mtree_ok": True}
