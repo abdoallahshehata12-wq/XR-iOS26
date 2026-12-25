@@ -6,6 +6,7 @@ from pathlib import Path
 from . import boot_transport, service_state, system_deploy
 from .config import save
 from .role_apply import verify_identity
+from .layout import XR26_EXPECTED_DEVICES, XR26_MOUNTS
 
 
 def repair(config: dict, ssh_key: Path, *, execute: bool = False) -> dict:
@@ -17,11 +18,11 @@ def repair(config: dict, ssh_key: Path, *, execute: bool = False) -> dict:
         verify_identity(remote, ecid)
         volumes, _ = system_deploy._layout(remote)
         if volumes.get("XR26-Data") != service_state.DATA_DEVICE:
-            raise ValueError("XR26-Data is not at disk1s12")
+            raise ValueError(f"XR26-Data is not at {XR26_EXPECTED_DEVICES['XR26-SysOS']}")
         mounts = system_deploy.parse_mounts(remote.run("/sbin/mount"))
         if any(source.startswith("/dev/disk1s") or target == service_state.DATA_MOUNT
                for source, target, _ in mounts):
-            raise ValueError("An internal volume or /mnt10 is already mounted")
+            raise ValueError(f"An internal volume or {XR26_MOUNTS['XR26-SysOS']} is already mounted")
         mode = "" if execute else "-o ro "
         remote.run(f"/sbin/mount_apfs {mode}{service_state.DATA_DEVICE} {service_state.DATA_MOUNT}",
                    timeout=120)

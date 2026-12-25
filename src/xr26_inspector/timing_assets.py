@@ -9,6 +9,7 @@ from pathlib import Path
 from .image_provenance import verify_mounted_phone_os
 from .role_apply import verify_identity
 from .system_deploy import _layout, parse_mounts
+from .layout import XR26_EXPECTED_DEVICES, XR26_MOUNTS
 
 PREFIX = "System/Library/EventTimingProfiles"
 SOURCES = {
@@ -93,18 +94,19 @@ def deploy(remote, expected_ecid: int, stage_dir: Path) -> dict:
     payloads = _payloads(stage_dir)
     verify_identity(remote, expected_ecid)
     volumes, _ = _layout(remote)
-    if volumes.get("XR26-System") != "/dev/disk1s9":
-        raise ValueError("XR26-System is not at disk1s9")
+    if volumes.get("XR26-System") != XR26_EXPECTED_DEVICES["XR26-System"]:
+        raise ValueError(f"XR26-System is not at {XR26_EXPECTED_DEVICES['XR26-System']}")
     mounted = [(source, flags) for source, target, flags in parse_mounts(remote.run("/sbin/mount"))
-               if target == "/mnt9"]
-    if len(mounted) != 1 or mounted[0][0] != "/dev/disk1s9" or {"read-only", "ro"} & mounted[0][1]:
-        raise ValueError("XR26-System must be mounted writable at /mnt9")
-    base = "/mnt9/" + PREFIX
-    remote.run("for p in /mnt9/System /mnt9/System/Library " + base + "; do "
+               if target == XR26_MOUNTS["XR26-System"]]
+    if len(mounted) != 1 or mounted[0][0] != XR26_EXPECTED_DEVICES["XR26-System"] or {"read-only", "ro"} & mounted[0][1]:
+        raise ValueError(f"XR26-System must be mounted writable at {XR26_MOUNTS['XR26-System']}")
+    base = XR26_MOUNTS["XR26-System"] + "/" + PREFIX
+    sys_mnt = XR26_MOUNTS["XR26-System"]
+    remote.run(f"for p in {sys_mnt}/System {sys_mnt}/System/Library " + base + "; do "
                "[ -d \"$p\" ] && [ ! -L \"$p\" ] || exit 1; done")
     writes = []
     for rel, data in payloads.items():
-        target = "/mnt9/" + rel
+        target = XR26_MOUNTS["XR26-System"] + "/" + rel
         remote.run(f"[ ! -L {target} ]")
         status = remote.run(f"[ -f {target} ] && echo PRESENT || echo ABSENT").strip()
         if status not in {"PRESENT", "ABSENT"}:

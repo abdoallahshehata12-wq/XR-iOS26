@@ -12,6 +12,7 @@ from .env_check import _which
 from .firmware_audit import audit, discover, inventory
 from .logging_utils import setup
 from .runtime_build import sha256
+from . import layout
 
 MENU = """
   iOS 26.0.1 for iPhone XR (N841AP)  ·  Interactive CLI
@@ -865,7 +866,7 @@ def main(argv=None):
                 print(f"Deployment preflight: binaries/libraries={preview['binaries_ready']}, A12 assets={preview['stage_assets_ready']}, total={preview['total_files']} files")
                 if not preview["complete"]:
                     raise ValueError(f"Deployment inputs incomplete: {len(preview['missing'])} missing, {len(preview['problems'])} other problems. Details: {preview['missing'] + preview['problems']}")
-                do_exec = args.execute or (menu and ask_yes("Write compatibility files to disk1s9 through the SSH ramdisk?"))
+                do_exec = args.execute or (menu and ask_yes(f"Write compatibility files to {layout.XR26_EXPECTED_DEVICES['XR26-System']} through the SSH ramdisk?"))
                 if do_exec:
                     res = ramdisk_deploy.deploy_fixes(tccd_dir=stage, ssh_key=key, dry_run=False,
                                                       trustcache_bin=trustcache_bin,

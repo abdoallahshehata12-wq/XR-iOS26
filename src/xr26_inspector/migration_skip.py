@@ -15,6 +15,7 @@ import re
 from . import data_migration
 from .role_apply import verify_identity
 from .system_deploy import _layout, parse_mounts
+from .layout import XR26_MOUNTS
 
 DATA_DEVICE = data_migration.DATA_DEVICE
 DATA_MOUNT = data_migration.DATA_MOUNT
@@ -106,7 +107,7 @@ def stage(remote, expected_ecid: int, *, execute: bool = False,
     mounts = parse_mounts(remote.run("/sbin/mount"))
     if any(source.startswith("/dev/disk1s") or target == DATA_MOUNT
            for source, target, _ in mounts):
-        raise ValueError("An internal APFS volume or /mnt10 is already mounted")
+        raise ValueError(f"An internal APFS volume or {XR26_MOUNTS['XR26-SysOS']} is already mounted")
     remote.run(f"[ -d {DATA_MOUNT} ] && [ ! -L {DATA_MOUNT} ]")
     remote.run(f"/sbin/mount_apfs {DATA_DEVICE} {DATA_MOUNT}", timeout=120)
     try:
