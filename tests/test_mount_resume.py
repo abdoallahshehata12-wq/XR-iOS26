@@ -68,10 +68,24 @@ class MountResumeTests(unittest.TestCase):
                 return "/dev/disk4s1\n"
             if command == "/sbin/mount":
                 return "/dev/disk5s1 on /mnt1 (apfs, local, read-only)\n"
+            if command.startswith("/sbin/mount_apfs -o ro "):
+                raise RuntimeError("mount failed")
             if command.startswith("/usr/sbin/hdik -e"):
                 raise RuntimeError("eject failed")
+            if command.startswith("if [ -e /dev/disk4 ];"):
+                return "PRESENT\n"
             raise AssertionError(f"Unexpected write command: {command}")
         remote.run = run
-        with self.assertRaisesRegex(ValueError, "occupied by another device"):
+        with self.assertRaises(RuntimeError):
             remote.sync_image("/mnt9/_xr26_stage/XR26-SysOS.dmg", "/mnt10")
         self.assertFalse(any("--umount" in cmd or "--sync-tree" in cmd for cmd in commands))
+
+    def test_mount_race_is_accepted_only_for_exact_device(self):
+        remote = MountRemote(race=True)
+        ensure_mounted(remote, "/dev/disk1s9", "/mnt9")
+        self.assertEqual(remote.commands, ["/sbin/mount", "/sbin/mount_apfs /dev/disk1s9 /mnt9", "/sbin/mount"])
+
+    def test_mount_table_does_not_confuse_mnt9_and_mnt90(self):
+        entries = parse_mounts("/dev/disk1s9 on /mnt90 (apfs, local)\n")
+        self.assertEqual(entries, [("/dev/disk1s9", "/mnt90", {"apfs", "local"})])
+
