@@ -20,10 +20,16 @@ from .config import TARGETS
 from . import system_deploy
 from .role_apply import verify_identity
 
+from .layout import (
+    NATIVE_DATA_DEVICE,
+    NATIVE_DATA_MOUNT,
+    NATIVE_SYSTEM_DEVICE,
+    NATIVE_SYSTEM_MOUNT,
+    XR26_MOUNTS,
+)
+
 FORMAT_VERSION = 1
-NATIVE_SYSTEM_MOUNT = "/mnt1"
-NATIVE_DATA_MOUNT = "/mnt2"
-TARGET_DATA_MOUNT = "/mnt10"
+TARGET_DATA_MOUNT = XR26_MOUNTS["XR26-SysOS"]  # currently /mnt10; verify before s12 use
 TARGET_DATA_DEVICE = "/dev/disk1s12"
 SYSTEM_VERSION_PATH = NATIVE_SYSTEM_MOUNT + "/System/Library/CoreServices/SystemVersion.plist"
 SYSTEM_DIR_SUFFIX = "/Library/internal"
@@ -276,7 +282,7 @@ def capture(remote, expected_ecid: int, work_root: Path, source_ipsw_sha256: str
 
     volumes, _ = system_deploy._layout(remote)
     system_device, data_device = volumes.get("System"), volumes.get("Data")
-    if (system_device != "/dev/disk1s1" or data_device != "/dev/disk1s2"
+    if (system_device != NATIVE_SYSTEM_DEVICE or data_device != NATIVE_DATA_DEVICE
             or data_device == TARGET_DATA_DEVICE):
         raise ValueError("Native iOS 18 System/Data volumes do not match the XR layout")
     mounted_system = mounted_data = False
