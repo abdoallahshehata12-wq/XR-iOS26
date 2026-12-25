@@ -18,17 +18,18 @@ from .image_provenance import verify_mounted_phone_os
 from .role_apply import verify_identity
 from .system_deploy import _layout, parse_mounts
 from .trustcache import missing_cdhashes
+from .layout import XR26_EXPECTED_DEVICES, XR26_MOUNTS
 
 STAGED = Path("private/var/staged_system_apps")
-SOURCE = "/mnt10/staged_system_apps"
-TARGET = "/mnt9/Applications"
+SOURCE = f"{XR26_MOUNTS['XR26-SysOS']}/staged_system_apps"
+TARGET = f"{XR26_MOUNTS['XR26-System']}/Applications"
 UICACHE_FILES = {
-    "uicache": ("/mnt10/jb/usr/bin/uicache", "0755"),
-    "libiosexec.1.dylib": ("/mnt10/jb/usr/lib/libiosexec.1.dylib", "0644"),
-    "libintl.8.dylib": ("/mnt10/jb/usr/lib/libintl.8.dylib", "0644"),
+    "uicache": (f"{XR26_MOUNTS['XR26-SysOS']}/jb/usr/bin/uicache", "0755"),
+    "libiosexec.1.dylib": (f"{XR26_MOUNTS['XR26-SysOS']}/jb/usr/lib/libiosexec.1.dylib", "0644"),
+    "libintl.8.dylib": (f"{XR26_MOUNTS['XR26-SysOS']}/jb/usr/lib/libintl.8.dylib", "0644"),
 }
 REGISTRATION_SCRIPT = Path(__file__).with_name("device") / "xr26_appregister.sh"
-REGISTRATION_TARGET = "/mnt10/private/var/root/xr26-appregister.sh"
+REGISTRATION_TARGET = f"{XR26_MOUNTS['XR26-SysOS']}/private/var/root/xr26-appregister.sh"
 
 
 def _digest(data: bytes) -> str:
@@ -131,10 +132,10 @@ def stage_apps(remote, ecid: int, plan: dict, *, execute: bool = False) -> dict:
         raise ValueError("Official staged app plan is incomplete or changed")
     verify_identity(remote, ecid)
     volumes, _ = _layout(remote)
-    if volumes.get("XR26-System") != "/dev/disk1s9" or volumes.get("XR26-Data") != "/dev/disk1s12":
+    if volumes.get("XR26-System") != XR26_EXPECTED_DEVICES["XR26-System"] or volumes.get("XR26-Data") != "/dev/disk1s12":
         raise ValueError("XR26 app repair volume layout differs")
-    _mount(remote, "/mnt9", "/dev/disk1s9")
-    _mount(remote, "/mnt10", "/dev/disk1s12")
+    _mount(remote, XR26_MOUNTS["XR26-System"], XR26_EXPECTED_DEVICES["XR26-System"])
+    _mount(remote, XR26_MOUNTS["XR26-SysOS"], "/dev/disk1s12")
     remote.run(f"[ -d {SOURCE} ] && [ ! -L {SOURCE} ] && "
                f"[ -d {TARGET} ] && [ ! -L {TARGET} ]")
     source_diff = _diff(remote, SOURCE, spec)
@@ -176,7 +177,7 @@ def stage_uicache(remote, ecid: int, binaries: dict[str, Path], tc_bin: Path,
     volumes, _ = _layout(remote)
     if volumes.get("XR26-Data") != "/dev/disk1s12":
         raise ValueError("XR26-Data layout differs from the app repair plan")
-    _mount(remote, "/mnt10", "/dev/disk1s12")
+    _mount(remote, XR26_MOUNTS["XR26-SysOS"], "/dev/disk1s12")
     checked = []
     for name, path in binaries.items():
         target, mode = UICACHE_FILES[name]
@@ -229,7 +230,7 @@ def stage_registration_script(remote, ecid: int, *, execute: bool = False) -> di
     volumes, _ = _layout(remote)
     if volumes.get("XR26-Data") != "/dev/disk1s12":
         raise ValueError("XR26-Data layout differs from the app repair plan")
-    _mount(remote, "/mnt10", "/dev/disk1s12")
+    _mount(remote, XR26_MOUNTS["XR26-SysOS"], "/dev/disk1s12")
     parent = str(Path(REGISTRATION_TARGET).parent)
     remote.run(f"[ -d {parent} ] && [ ! -L {parent} ]")
     kind = remote.run(f"if [ -L {REGISTRATION_TARGET} ]; then echo LINK; "

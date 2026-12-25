@@ -8,19 +8,32 @@ import re
 
 from . import audio_tunings
 from .role_apply import verify_identity
-from .system_deploy import EXPECTED_DEVICES, _layout
+from .system_deploy import _layout
 
-NATIVE_CAMERA = "/mnt1/System/Library/PrivateFrameworks/CMCapture.framework/N841"
-NATIVE_AFPP = "/mnt1/System/Library/Isp/afpp/n841/ispane.afpp"
-SYSTEM_CAMERA = "/mnt9/System/Library/PrivateFrameworks/CMCapture.framework"
-SYSTEM_AFPP = "/mnt9/System/Library/Isp/afpp/n841/ispane.afpp"
-SYSTEM_ISP = "/mnt9/usr/standalone/firmware/FUD/ISP.img4"
-SYSTEM_MULTITOUCH = "/mnt9/usr/standalone/firmware/FUD/Multitouch.img4"
+from .layout import (
+    NATIVE_SYSTEM_DEVICE,
+    NATIVE_SYSTEM_MOUNT,
+    PREBOOT_DEVICE,
+    XR26_EXPECTED_DEVICES,
+    XR26_MOUNTS,
+)
+
+_SYS_MNT = XR26_MOUNTS["XR26-System"]
+_DATA_MNT = XR26_MOUNTS["XR26-SysOS"]
+_PREBOOT_MNT = XR26_MOUNTS["XR26-AppOS"]
+_DATA_DEV = XR26_EXPECTED_DEVICES["XR26-SysOS"]
+
+NATIVE_CAMERA = f"{NATIVE_SYSTEM_MOUNT}/System/Library/PrivateFrameworks/CMCapture.framework/N841"
+NATIVE_AFPP = f"{NATIVE_SYSTEM_MOUNT}/System/Library/Isp/afpp/n841/ispane.afpp"
+SYSTEM_CAMERA = f"{_SYS_MNT}/System/Library/PrivateFrameworks/CMCapture.framework"
+SYSTEM_AFPP = f"{_SYS_MNT}/System/Library/Isp/afpp/n841/ispane.afpp"
+SYSTEM_ISP = f"{_SYS_MNT}/usr/standalone/firmware/FUD/ISP.img4"
+SYSTEM_MULTITOUCH = f"{_SYS_MNT}/usr/standalone/firmware/FUD/Multitouch.img4"
 
 
 def _stage_multitouch(remote, active: str) -> dict:
     """Reuse this XR's signed native touch firmware from its own Preboot."""
-    source = f"/mnt11/{active}/usr/standalone/firmware/FUD/Multitouch.img4"
+    source = f"{_PREBOOT_MNT}/{active}/usr/standalone/firmware/FUD/Multitouch.img4"
     remote.run(f"[ -f {source} ] && [ ! -L {source} ]")
     payload = remote.run_bytes(f"/bin/cat {source}", timeout=120)
     if not (300_000 <= len(payload) <= 500_000 and b"IMG4" in payload[:32]
@@ -123,9 +136,9 @@ def _enable_camera_services(remote) -> list[str]:
 def stage(remote, expected_ecid: int, *, execute: bool = False) -> dict:
     verify_identity(remote, expected_ecid)
     volumes, _ = _layout(remote)
-    if volumes.get("System") != "/dev/disk1s1" or volumes.get("Preboot") != "/dev/disk1s6":
+    if volumes.get("System") != NATIVE_SYSTEM_DEVICE or volumes.get("Preboot") != PREBOOT_DEVICE:
         raise ValueError("XR 原生 System/Preboot 卷位置不符")
-    if volumes.get("XR26-System") != EXPECTED_DEVICES["XR26-System"] or volumes.get("XR26-Data") != "/dev/disk1s12":
+    if volumes.get("XR26-System") != XR26_EXPECTED_DEVICES["XR26-System"] or volumes.get("XR26-Data") != "/dev/disk1s12":
         raise ValueError("XR26-System/Data 卷位置不符")
     result = {"device_ecid_verified": True, "device_write_performed": False}
     if not execute:
@@ -134,17 +147,17 @@ def stage(remote, expected_ecid: int, *, execute: bool = False) -> dict:
         raise ValueError("内部 APFS 卷仍已挂载")
     mounted = []
     try:
-        for device, mount, readonly in (("/dev/disk1s1", "/mnt1", True),
-                                        ("/dev/disk1s6", "/mnt11", True),
-                                        ("/dev/disk1s9", "/mnt9", False),
-                                        ("/dev/disk1s12", "/mnt10", False)):
+        for device, mount, readonly in ((NATIVE_SYSTEM_DEVICE, NATIVE_SYSTEM_MOUNT, True),
+                                        (PREBOOT_DEVICE, _PREBOOT_MNT, True),
+                                        (XR26_EXPECTED_DEVICES["XR26-System"], _SYS_MNT, False),
+                                        ("/dev/disk1s12", _DATA_MNT, False)):
             remote.run(f"/sbin/mount_apfs {'-o ro ' if readonly else ''}{device} {mount}", timeout=120)
             mounted.append(mount)
         remote.run(f"[ -d {NATIVE_CAMERA} ] && [ -f {NATIVE_AFPP} ]")
-        active = remote.run("/bin/cat /mnt11/active").strip()
+        active = remote.run(f"/bin/cat {_PREBOOT_MNT}/active").strip()
         if not re.fullmatch(r"[0-9A-Fa-f]{96}", active):
             raise ValueError("原生 Preboot active 哈希无效")
-        original_isp = f"/mnt11/{active}/usr/standalone/firmware/FUD/ISP.img4"
+        original_isp = f"{_PREBOOT_MNT}/{active}/usr/standalone/firmware/FUD/ISP.img4"
         remote.run(f"[ -f {original_isp} ]")
         _copy_tree(remote, NATIVE_CAMERA, SYSTEM_CAMERA + "/N841")
         _copy_tree(remote, NATIVE_CAMERA, SYSTEM_CAMERA + "/D79")
@@ -160,7 +173,7 @@ def stage(remote, expected_ecid: int, *, execute: bool = False) -> dict:
                     "System/Library/PrivateFrameworks/MediaExperience.framework/N841",
                     "System/Library/Audio/Tunings/N841"):
             if remote.run(f"[ -d /mnt1/{rel} ] && echo YES || echo NO").strip() == "YES":
-                _copy_tree(remote, "/mnt1/" + rel, "/mnt9/" + rel)
+                _copy_tree(remote, f"{NATIVE_SYSTEM_MOUNT}/" + rel, f"{_SYS_MNT}/" + rel)
         remote.run("/bin/mkdir -p /mnt9/System/Library/Isp/afpp/n841 /mnt9/usr/standalone/firmware/FUD")
         afpp = remote.run_bytes(f"/bin/cat {NATIVE_AFPP}")
         isp = remote.run_bytes(f"/bin/cat {original_isp}", timeout=120)
@@ -182,6 +195,6 @@ def stage(remote, expected_ecid: int, *, execute: bool = False) -> dict:
     finally:
         for mount in reversed(mounted):
             remote.run(f"/usr/local/bin/xr26_fastcopy --umount {mount}", timeout=120)
-    for device in ("/dev/disk1s9", "/dev/disk1s12"):
+    for device in (XR26_EXPECTED_DEVICES["XR26-System"], "/dev/disk1s12"):
         remote.run(f"/sbin/fsck_apfs -q -y {device}", timeout=1200)
     return result
