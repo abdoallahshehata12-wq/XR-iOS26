@@ -15,8 +15,10 @@ from .role_apply import verify_identity
 from .system_deploy import _layout, parse_mounts
 from .trustcache import missing_cdhashes
 
-DEVICE = "/dev/disk1s9"
-MOUNT = "/mnt9"
+from .layout import XR26_EXPECTED_DEVICES, XR26_MOUNTS
+
+DEVICE = XR26_EXPECTED_DEVICES["XR26-System"]
+MOUNT = XR26_MOUNTS["XR26-System"]
 PARENT = MOUNT + "/sbin"
 TARGET = PARENT + "/mount"
 BACKUP = TARGET + ".xr26-normal"

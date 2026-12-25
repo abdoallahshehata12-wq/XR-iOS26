@@ -44,5 +44,18 @@ class LayoutDriftTests(unittest.TestCase):
         self.assertTrue(audio_tunings.AUDIO_PREFERENCE.startswith(layout.XR26_MOUNTS["XR26-SysOS"] + "/"))
 
 
+
+    def test_system_deploy_helpers_use_layout_constants(self):
+        from xr26_inspector import (
+            init_data_protection_deploy,
+            keybagd_deploy,
+            mount_bootstrap_deploy,
+        )
+
+        for mod in (mount_bootstrap_deploy, init_data_protection_deploy, keybagd_deploy):
+            self.assertEqual(mod.DEVICE, layout.XR26_EXPECTED_DEVICES["XR26-System"])
+            self.assertEqual(mod.MOUNT, layout.XR26_MOUNTS["XR26-System"])
+
+
 if __name__ == "__main__":
     unittest.main()
