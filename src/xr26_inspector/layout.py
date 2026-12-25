@@ -16,6 +16,8 @@ XR26_MOUNTS = {
     "XR26-AppOS": "/mnt11",
 }
 
+XR26_DATA_DEVICE = "/dev/disk1s12"
+
 XR26_EXPECTED_DEVICES = {
     "XR26-System": "/dev/disk1s9",
     "XR26-SysOS": "/dev/disk1s10",

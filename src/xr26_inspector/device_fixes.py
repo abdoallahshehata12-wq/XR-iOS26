@@ -11,6 +11,7 @@ from .role_apply import verify_identity
 from .system_deploy import _layout
 
 from .layout import (
+    XR26_DATA_DEVICE,
     NATIVE_SYSTEM_DEVICE,
     NATIVE_SYSTEM_MOUNT,
     PREBOOT_DEVICE,
@@ -138,7 +139,7 @@ def stage(remote, expected_ecid: int, *, execute: bool = False) -> dict:
     volumes, _ = _layout(remote)
     if volumes.get("System") != NATIVE_SYSTEM_DEVICE or volumes.get("Preboot") != PREBOOT_DEVICE:
         raise ValueError("XR 原生 System/Preboot 卷位置不符")
-    if volumes.get("XR26-System") != XR26_EXPECTED_DEVICES["XR26-System"] or volumes.get("XR26-Data") != "/dev/disk1s12":
+    if volumes.get("XR26-System") != XR26_EXPECTED_DEVICES["XR26-System"] or volumes.get("XR26-Data") != XR26_DATA_DEVICE:
         raise ValueError("XR26-System/Data 卷位置不符")
     result = {"device_ecid_verified": True, "device_write_performed": False}
     if not execute:
@@ -150,7 +151,7 @@ def stage(remote, expected_ecid: int, *, execute: bool = False) -> dict:
         for device, mount, readonly in ((NATIVE_SYSTEM_DEVICE, NATIVE_SYSTEM_MOUNT, True),
                                         (PREBOOT_DEVICE, _PREBOOT_MNT, True),
                                         (XR26_EXPECTED_DEVICES["XR26-System"], _SYS_MNT, False),
-                                        ("/dev/disk1s12", _DATA_MNT, False)):
+                                        (XR26_DATA_DEVICE, _DATA_MNT, False)):
             remote.run(f"/sbin/mount_apfs {'-o ro ' if readonly else ''}{device} {mount}", timeout=120)
             mounted.append(mount)
         remote.run(f"[ -d {NATIVE_CAMERA} ] && [ -f {NATIVE_AFPP} ]")
@@ -195,6 +196,6 @@ def stage(remote, expected_ecid: int, *, execute: bool = False) -> dict:
     finally:
         for mount in reversed(mounted):
             remote.run(f"/usr/local/bin/xr26_fastcopy --umount {mount}", timeout=120)
-    for device in (XR26_EXPECTED_DEVICES["XR26-System"], "/dev/disk1s12"):
+    for device in (XR26_EXPECTED_DEVICES["XR26-System"], XR26_DATA_DEVICE):
         remote.run(f"/sbin/fsck_apfs -q -y {device}", timeout=1200)
     return result

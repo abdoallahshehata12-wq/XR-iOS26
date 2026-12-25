@@ -13,7 +13,7 @@ from .config import load, save
 from .firmware_audit import audit
 from .image_provenance import verify_mounted_phone_os
 from .runtime_build import sha256
-from .layout import PREBOOT_DEVICE, XR26_MOUNTS
+from .layout import XR26_DATA_DEVICE, PREBOOT_DEVICE, XR26_MOUNTS
 
 BUILT_FILES = (("runtime", "l8keychain.dylib"), ("components", "securityd.patched"),
                ("runtime", "xra1n_coreauth.dylib"), ("components", "coreauthd.patched"),
@@ -386,13 +386,13 @@ def flash(config: dict, *, loader: Path, irecovery: Path, ssh_key: Path,
         # SEP-less Data layout. Reconcile the lists after the role swap so the
         # helper sees the final XR26-Data role and preserves unrelated keys.
         service_backup = root / "private/service-state-backups"
-        remote.run(f"/sbin/mount_apfs /dev/disk1s12 {XR26_MOUNTS['XR26-SysOS']}", timeout=120)
+        remote.run(f"/sbin/mount_apfs {XR26_DATA_DEVICE} {XR26_MOUNTS['XR26-SysOS']}", timeout=120)
         try:
             state["service_state"] = service_state.reconcile(
                 remote, maintenance_proof["target"]["ECID"], service_backup, execute=True)
         finally:
             remote.run(f"/usr/local/bin/xr26_fastcopy --umount {XR26_MOUNTS['XR26-SysOS']}", timeout=120)
-        remote.run("/sbin/fsck_apfs -q -y /dev/disk1s12", timeout=1200)
+        remote.run(f"/sbin/fsck_apfs -q -y {XR26_DATA_DEVICE}", timeout=1200)
         state["completed"].append("apply_data_roles")
         save(root / "flash-state.json", state)
         _stage_progress(9, len(steps), "Restoring activation files to XR26-Data")

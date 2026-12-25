@@ -18,7 +18,7 @@ from .image_provenance import verify_mounted_phone_os
 from .role_apply import verify_identity
 from .system_deploy import _layout, parse_mounts
 from .trustcache import missing_cdhashes
-from .layout import XR26_EXPECTED_DEVICES, XR26_MOUNTS
+from .layout import XR26_DATA_DEVICE, XR26_EXPECTED_DEVICES, XR26_MOUNTS
 
 STAGED = Path("private/var/staged_system_apps")
 SOURCE = f"{XR26_MOUNTS['XR26-SysOS']}/staged_system_apps"
@@ -132,10 +132,10 @@ def stage_apps(remote, ecid: int, plan: dict, *, execute: bool = False) -> dict:
         raise ValueError("Official staged app plan is incomplete or changed")
     verify_identity(remote, ecid)
     volumes, _ = _layout(remote)
-    if volumes.get("XR26-System") != XR26_EXPECTED_DEVICES["XR26-System"] or volumes.get("XR26-Data") != "/dev/disk1s12":
+    if volumes.get("XR26-System") != XR26_EXPECTED_DEVICES["XR26-System"] or volumes.get("XR26-Data") != XR26_DATA_DEVICE:
         raise ValueError("XR26 app repair volume layout differs")
     _mount(remote, XR26_MOUNTS["XR26-System"], XR26_EXPECTED_DEVICES["XR26-System"])
-    _mount(remote, XR26_MOUNTS["XR26-SysOS"], "/dev/disk1s12")
+    _mount(remote, XR26_MOUNTS["XR26-SysOS"], XR26_DATA_DEVICE)
     remote.run(f"[ -d {SOURCE} ] && [ ! -L {SOURCE} ] && "
                f"[ -d {TARGET} ] && [ ! -L {TARGET} ]")
     source_diff = _diff(remote, SOURCE, spec)
@@ -175,9 +175,9 @@ def stage_uicache(remote, ecid: int, binaries: dict[str, Path], tc_bin: Path,
         raise ValueError(f"Disk TrustCache lacks registration tools: {absent}")
     verify_identity(remote, ecid)
     volumes, _ = _layout(remote)
-    if volumes.get("XR26-Data") != "/dev/disk1s12":
+    if volumes.get("XR26-Data") != XR26_DATA_DEVICE:
         raise ValueError("XR26-Data layout differs from the app repair plan")
-    _mount(remote, XR26_MOUNTS["XR26-SysOS"], "/dev/disk1s12")
+    _mount(remote, XR26_MOUNTS["XR26-SysOS"], XR26_DATA_DEVICE)
     checked = []
     for name, path in binaries.items():
         target, mode = UICACHE_FILES[name]
@@ -228,9 +228,9 @@ def stage_registration_script(remote, ecid: int, *, execute: bool = False) -> di
         raise ValueError("Registration wrapper must use the stock /bin/sh")
     verify_identity(remote, ecid)
     volumes, _ = _layout(remote)
-    if volumes.get("XR26-Data") != "/dev/disk1s12":
+    if volumes.get("XR26-Data") != XR26_DATA_DEVICE:
         raise ValueError("XR26-Data layout differs from the app repair plan")
-    _mount(remote, XR26_MOUNTS["XR26-SysOS"], "/dev/disk1s12")
+    _mount(remote, XR26_MOUNTS["XR26-SysOS"], XR26_DATA_DEVICE)
     parent = str(Path(REGISTRATION_TARGET).parent)
     remote.run(f"[ -d {parent} ] && [ ! -L {parent} ]")
     kind = remote.run(f"if [ -L {REGISTRATION_TARGET} ]; then echo LINK; "
