@@ -7,6 +7,7 @@ from pathlib import Path
 from . import boot_transport, disk_ssh, image_mount, keybagd_deploy, keybagd_patch, system_deploy
 from .config import load, save
 from .role_apply import verify_identity
+from .layout import XR26_EXPECTED_DEVICES, XR26_MOUNTS
 from .trustcache import missing_cdhashes
 
 
@@ -50,11 +51,11 @@ def repair(config: dict, ssh_key: Path, ipsw_tool: Path, img4_tool: Path,
     with system_deploy.USBRemote(ssh_key, verify_transfers=False) as remote:
         verify_identity(remote, ecid)
         volumes, _ = system_deploy._layout(remote)
-        if volumes.get("XR26-System") != "/dev/disk1s9":
-            raise ValueError("XR26-System is not at disk1s9")
+        if volumes.get("XR26-System") != XR26_EXPECTED_DEVICES["XR26-System"]:
+            raise ValueError(f"XR26-System is not at {XR26_EXPECTED_DEVICES['XR26-System']}")
         if re.search(r"/dev/disk1s\d+", remote.run("/sbin/mount")):
             raise ValueError("An internal APFS volume is already mounted")
-        remote.run("/sbin/mount_apfs /dev/disk1s9 /mnt9", timeout=120)
+        remote.run(f"/sbin/mount_apfs {XR26_EXPECTED_DEVICES['XR26-System']} {XR26_MOUNTS['XR26-System']}", timeout=120)
         try:
             result = keybagd_deploy.stage(remote, ecid, patched,
                                            keybagd_patch.STOCK_SHA256, trustcache)
@@ -62,8 +63,8 @@ def repair(config: dict, ssh_key: Path, ipsw_tool: Path, img4_tool: Path,
             state["device"] = result
             save(root / "keybagd-repair-state.json", state)
         finally:
-            remote.run("/usr/local/bin/xr26_fastcopy --umount /mnt9", timeout=120)
-        remote.run("/sbin/fsck_apfs -q -y /dev/disk1s9", timeout=1200)
+            remote.run(f"/usr/local/bin/xr26_fastcopy --umount {XR26_MOUNTS['XR26-System']}", timeout=120)
+        remote.run(f"/sbin/fsck_apfs -q -y {XR26_EXPECTED_DEVICES['XR26-System']}", timeout=1200)
     state["completed"] = True
     save(root / "keybagd-repair-state.json", state)
     return state

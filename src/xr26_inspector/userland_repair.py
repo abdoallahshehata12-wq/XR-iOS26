@@ -6,6 +6,7 @@ from pathlib import Path
 
 from . import boot_transport, data_migration, data_prepare, disk_ssh, system_deploy
 from .config import load, save
+from .layout import XR26_EXPECTED_DEVICES, XR26_MOUNTS
 
 
 def repair(config: dict, ssh_key: Path, ipsw_tool: Path, img4_tool: Path,
@@ -56,11 +57,11 @@ def repair(config: dict, ssh_key: Path, ipsw_tool: Path, img4_tool: Path,
         save(root / "userland-repair-state.json", state)
 
         volumes, _ = system_deploy._layout(remote)
-        if volumes.get("XR26-System") != "/dev/disk1s9":
-            raise ValueError("XR26-System is not at disk1s9")
+        if volumes.get("XR26-System") != XR26_EXPECTED_DEVICES["XR26-System"]:
+            raise ValueError(f"XR26-System is not at {XR26_EXPECTED_DEVICES['XR26-System']}")
         if re.search(r"/dev/disk1s\d+", remote.run("/sbin/mount")):
             raise ValueError("An internal volume is mounted before disk SSH staging")
-        remote.run("/sbin/mount_apfs /dev/disk1s9 /mnt9", timeout=120)
+        remote.run(f"/sbin/mount_apfs {XR26_EXPECTED_DEVICES['XR26-System']} {XR26_MOUNTS['XR26-System']}", timeout=120)
         try:
             print("Staging signed SSH tools and generating a device host key", flush=True)
             ssh_result = disk_ssh.stage(remote, proof["target"]["ECID"], ssh_key,
@@ -69,8 +70,8 @@ def repair(config: dict, ssh_key: Path, ipsw_tool: Path, img4_tool: Path,
             state["device_write_performed"] |= bool(ssh_result["files_written"])
             save(root / "userland-repair-state.json", state)
         finally:
-            remote.run("/usr/local/bin/xr26_fastcopy --umount /mnt9", timeout=120)
-        remote.run("/sbin/fsck_apfs -q -y /dev/disk1s9", timeout=1200)
+            remote.run(f"/usr/local/bin/xr26_fastcopy --umount {XR26_MOUNTS['XR26-System']}", timeout=120)
+        remote.run(f"/sbin/fsck_apfs -q -y {XR26_EXPECTED_DEVICES['XR26-System']}", timeout=1200)
     state["completed"] = True
     save(root / "userland-repair-state.json", state)
     return state
