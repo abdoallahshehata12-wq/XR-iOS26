@@ -20,8 +20,10 @@ from .trustcache import get_cdhash, missing_cdhashes
 
 BINARIES = ("bin/sh", "usr/local/bin/dropbear", "usr/local/bin/dropbearkey")
 RECEIVER = "usr/local/bin/xr26_receive"
-HOST_KEY = "/mnt9/private/etc/dropbear/dropbear_rsa_host_key"
-AUTHORIZED_KEYS = "/mnt9/private/etc/xr26_authorized_keys"
+from .layout import XR26_MOUNTS
+
+HOST_KEY = f"{XR26_MOUNTS['XR26-System']}/private/etc/dropbear/dropbear_rsa_host_key"
+AUTHORIZED_KEYS = f"{XR26_MOUNTS['XR26-System']}/private/etc/xr26_authorized_keys"
 
 
 def default_payload() -> Path:

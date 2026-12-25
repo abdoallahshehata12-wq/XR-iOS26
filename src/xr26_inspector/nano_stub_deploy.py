@@ -15,8 +15,9 @@ from .role_apply import verify_identity
 from .system_deploy import _layout, parse_mounts
 from .trustcache import missing_cdhashes
 
-PREBOOT_DEVICE = "/dev/disk1s6"
-PREBOOT_MOUNT = "/mnt11"
+from .layout import PREBOOT_DEVICE, XR26_EXPECTED_DEVICES, XR26_MOUNTS
+
+PREBOOT_MOUNT = XR26_MOUNTS["XR26-AppOS"]
 BASE = PREBOOT_MOUNT + "/Cryptexes/OS/System/Library/PrivateFrameworks"
 NAMES = ("BridgeReporting", "NanoBackup")
 # Exact files produced by the older source builder with -Wl,-no_uuid. dyld
@@ -69,7 +70,7 @@ def _sources(stubs: dict[str, Path], tc_bin: Path) -> dict[str, tuple[bytes, str
 def _live_preboot(remote, expected_ecid: int) -> None:
     verify_identity(remote, expected_ecid)
     volumes, _ = _layout(remote)
-    if volumes.get("Preboot") != PREBOOT_DEVICE or volumes.get("XR26-System") != "/dev/disk1s9":
+    if volumes.get("Preboot") != PREBOOT_DEVICE or volumes.get("XR26-System") != XR26_EXPECTED_DEVICES["XR26-System"]:
         raise ValueError("Native Preboot or XR26-System is not at the reviewed device node")
     internal = [(source, target, flags) for source, target, flags in
                 parse_mounts(remote.run("/sbin/mount")) if source.startswith("/dev/disk1s")]

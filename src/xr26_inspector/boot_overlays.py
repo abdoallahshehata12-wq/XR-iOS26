@@ -9,7 +9,12 @@ from . import disk_ssh
 from .role_apply import verify_identity
 from .system_deploy import EXPECTED_DEVICES, _layout
 
-TARGETS = {"mount": "/mnt9/sbin/mount", "usermanagerd": "/mnt9/usr/libexec/usermanagerd"}
+from .layout import NATIVE_SYSTEM_DEVICE, XR26_MOUNTS
+
+TARGETS = {
+    "mount": f"{XR26_MOUNTS['XR26-System']}/sbin/mount",
+    "usermanagerd": f"{XR26_MOUNTS['XR26-System']}/usr/libexec/usermanagerd",
+}
 WIFI_BASE = "System/Library/DriverExtensions/com.apple.DriverKit-AppleBCMWLAN.dext"
 
 
@@ -28,7 +33,7 @@ def stage(remote, expected_ecid: int, binaries: dict[str, Path], *, execute: boo
           trustcache_bin: Path | None = None, disk_receiver: Path | None = None) -> dict:
     verify_identity(remote, expected_ecid)
     volumes, _ = _layout(remote)
-    if volumes.get("System") != "/dev/disk1s1" or volumes.get("XR26-System") != EXPECTED_DEVICES["XR26-System"]:
+    if volumes.get("System") != NATIVE_SYSTEM_DEVICE or volumes.get("XR26-System") != EXPECTED_DEVICES["XR26-System"]:
         raise ValueError("原生和 XR26 System 卷位置不符")
     if set(binaries) != set(TARGETS) or any(not path.is_file() for path in binaries.values()):
         raise ValueError("缺少 mount 或 usermanagerd 构建产物")
