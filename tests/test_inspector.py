@@ -585,7 +585,7 @@ class InspectorTests(unittest.TestCase):
             return next(responses)
         remote.run = run
         self.assertIn("errors=0", remote.sync_image("/mnt9/_stage/image.dmg", "/mnt10"))
-        self.assertEqual(calls[-2:], ["/usr/local/bin/xr26_fastcopy --umount /mnt1",
+        self.assertEqual(calls[-2:], ["/usr/local/bin/xr26_fastcopy --umount /mnt_img",
                                       "/usr/sbin/hdik -e /dev/disk3"])
         remote.run = lambda command, **_: "/dev/disk1s9\n"
         with self.assertRaisesRegex(ValueError, "内部卷"):
@@ -598,7 +598,7 @@ class InspectorTests(unittest.TestCase):
             calls.append(command)
             if command.startswith("/usr/sbin/hdik -nomount"):
                 return "/dev/disk4s1\n"
-            if command == "/usr/local/bin/xr26_fastcopy --umount /mnt1":
+            if command == "/usr/local/bin/xr26_fastcopy --umount /mnt_img":
                 return "UMOUNT_OK"
             if command == "/usr/sbin/hdik -e /dev/disk4":
                 raise RuntimeError("hdik eject failed")

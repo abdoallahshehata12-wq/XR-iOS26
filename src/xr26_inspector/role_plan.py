@@ -52,6 +52,42 @@ def plan_files(native_file: Path, xr26_file: Path, report_path: Path) -> dict:
     return result
 
 
+
+def inspect_role_state(records: list[dict]) -> dict:
+    """Read-only summary of Data/XR26-Data slots and roles without backups or writes."""
+    names = [r.get("name") for r in records]
+    duplicates = sorted({n for n in names if names.count(n) > 1})
+    by_name = {r["name"]: r for r in records if "name" in r}
+    native = by_name.get("Data")
+    xr26 = by_name.get("XR26-Data")
+    data_role_volumes = [r.get("name") for r in records if r.get("role") == 0x40]
+    issues: list[str] = []
+    if duplicates:
+        issues.append(f"duplicate volume names: {duplicates}")
+    if native is None:
+        issues.append("missing Data volume")
+    if xr26 is None:
+        issues.append("missing XR26-Data volume")
+    if native is not None and native.get("slot") != 2:
+        issues.append(f"unexpected Data slot: {native.get('slot')}")
+    if xr26 is not None and xr26.get("slot", 0) <= 8:
+        issues.append(f"unexpected XR26-Data slot: {xr26.get('slot')}")
+    state = (native.get("role"), xr26.get("role")) if (native and xr26) else None
+    slots = (native.get("slot"), xr26.get("slot")) if (native and xr26) else None
+    return {
+        "volume_count": len(records),
+        "volumes": [{"name": r.get("name"), "slot": r.get("slot"), "role": r.get("role")} for r in records],
+        "has_native_data": native is not None,
+        "has_xr26_data": xr26 is not None,
+        "slots": slots,
+        "reverse_slot_pair_matches_2_12": slots == (2, 12),
+        "role_pair": state,
+        "data_role_volumes": data_role_volumes,
+        "live_plan_ready": len(issues) == 0,
+        "issues": issues,
+    }
+
+
 def plan_live(read_block, output_dir: Path, *, records: list[dict] | None = None) -> dict:
     """Read current blocks, save exact backups, and compute a no-write role plan."""
     if records is None:

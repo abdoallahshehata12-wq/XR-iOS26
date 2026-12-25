@@ -630,7 +630,17 @@ def main(argv=None):
                     key = ssh_private_key_path(cfg, args.ssh_key)
                     output = Path(cfg["workspace"]) / "xr26-inspector" / "live-role-plan"
                     with system_deploy.USBRemote(key) as remote:
-                        result = role_plan.plan_live(remote.read_block, output)
+                        from .apfs_container import ContainerReader
+                        records = ContainerReader(remote.read_block).volumes()
+                        diag = role_plan.inspect_role_state(records)
+                        if not diag["live_plan_ready"]:
+                            print(
+                                f"Diagnostic only (no backups/writes): ready=False, "
+                                f"slots={diag['slots']}, roles={diag['role_pair']}, "
+                                f"issues={diag['issues']}"
+                            )
+                            return
+                        result = role_plan.plan_live(remote.read_block, output, records=records)
                     print(f"Live APFS read-only plan saved to {output}; already_applied={result.get('already_applied', False)}. No device writes.")
                 else:
                     if not args.native_data_block or not args.xr26_data_block:

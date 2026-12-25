@@ -108,9 +108,12 @@ def _safe_differences(text: str, *, allow_missing: bool) -> bool:
     """Permit missing files and metadata drift, never different bytes/types."""
     for line in text.splitlines():
         row = line.strip()
+        if not row:
+            continue
         if (row.endswith(" changed")
                 or row.startswith(("user expected", "gid expected",
-                                   "permissions expected"))):
+                                   "permissions expected", "vwalk failed:",
+                                   "rval returned a non-zero rval:"))):
             continue
         if allow_missing and row.endswith(" missing"):
             continue

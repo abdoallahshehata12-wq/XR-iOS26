@@ -400,12 +400,13 @@ class USBRemote:
         source_dev, base = image_devices(output)
         source_mounted = False
         try:
-            ensure_mounted(self, source_dev, "/mnt1", readonly=True,
-                           command=f"/sbin/mount_apfs -o ro {_quote(source_dev)} /mnt1 || "
-                                   f"/sbin/mount_hfs -o ro {_quote(source_dev)} /mnt1")
+            scratch = "/mnt_img"
+            ensure_mounted(self, source_dev, scratch, readonly=True,
+                           command=f"/sbin/mount_apfs -o ro {_quote(source_dev)} {scratch} || "
+                                   f"/sbin/mount_hfs -o ro {_quote(source_dev)} {scratch}")
             source_mounted = True
             print(f"Syncing staged image tree {staged} -> {destination}; this can take several minutes", flush=True)
-            result = self.run(f"/usr/local/bin/xr26_fastcopy --sync-tree /mnt1 {_quote(destination)}",
+            result = self.run(f"/usr/local/bin/xr26_fastcopy --sync-tree {scratch} {_quote(destination)}",
                               timeout=7200)
             if not re.search(r"\berrors=0\b", result):
                 raise ValueError(f"Fastcopy did not report zero errors: {destination}")
@@ -414,7 +415,7 @@ class USBRemote:
         finally:
             try:
                 if source_mounted:
-                    self.run("/usr/local/bin/xr26_fastcopy --umount /mnt1", timeout=120)
+                    self.run("/usr/local/bin/xr26_fastcopy --umount /mnt_img", timeout=120)
             finally:
                 try:
                     self.run(f"/usr/sbin/hdik -e {_quote(base)}", timeout=120)

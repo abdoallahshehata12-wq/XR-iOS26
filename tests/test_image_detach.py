@@ -20,16 +20,16 @@ class ImageRemote(USBRemote):
             return ("/dev/disk9 GUID_partition_scheme\n/dev/disk9s1 Apple_APFS\n"
                     "/dev/disk10 Apple_APFS\n/dev/disk10s1 APFS Volume XR26-System\n")
         if command == "/sbin/mount":
-            return "/dev/disk10s1 on /mnt1 (apfs, local, read-only)\n" if self.source_mounted else ""
-        if command.startswith("/sbin/mount_apfs -o ro /dev/disk10s1 /mnt1"):
+            return "/dev/disk10s1 on /mnt_img (apfs, local, read-only)\n" if self.source_mounted else ""
+        if command.startswith("/sbin/mount_apfs -o ro /dev/disk10s1 /mnt_img"):
             self.source_mounted = True
             return ""
-        if command == "/usr/local/bin/xr26_fastcopy --sync-tree /mnt1 /mnt9":
+        if command == "/usr/local/bin/xr26_fastcopy --sync-tree /mnt_img /mnt9":
             self.copied = True
             return "FASTCOPY_DONE copied=200000 errors=0\n"
-        if command == "/usr/local/bin/xr26_fastcopy --umount /mnt1":
+        if command == "/usr/local/bin/xr26_fastcopy --umount /mnt_img":
             self.source_mounted = False
-            return "UMOUNT_OK /mnt1"
+            return "UMOUNT_OK /mnt_img"
         if command.startswith("/usr/sbin/hdik -e "):
             if command != "/usr/sbin/hdik -e /dev/disk9":
                 raise RuntimeError("Inappropriate ioctl for device")
