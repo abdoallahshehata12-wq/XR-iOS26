@@ -28,5 +28,21 @@ class LayoutDriftTests(unittest.TestCase):
         self.assertEqual(data_prepare.SYSTEM_MOUNT, layout.XR26_MOUNTS["XR26-System"])
 
 
+
+    def test_preboot_and_audio_modules_use_layout_mounts(self):
+        from xr26_inspector import audio_tunings, preboot_prepare
+
+        self.assertEqual(preboot_prepare.PREBOOT_DEVICE, layout.PREBOOT_DEVICE)
+        self.assertEqual(preboot_prepare.PREBOOT_MOUNT, layout.XR26_MOUNTS["XR26-AppOS"])
+        self.assertEqual(preboot_prepare.SYSTEM_MOUNT, layout.XR26_MOUNTS["XR26-System"])
+        self.assertEqual(preboot_prepare.SYSOS_MOUNT, layout.XR26_MOUNTS["XR26-SysOS"])
+        self.assertEqual(preboot_prepare.APPOS_MOUNT, layout.NATIVE_SYSTEM_MOUNT)
+
+        self.assertTrue(audio_tunings.NATIVE_LIBRARY.startswith(layout.NATIVE_SYSTEM_MOUNT + "/"))
+        self.assertTrue(audio_tunings.SYSTEM_LIBRARY.startswith(layout.XR26_MOUNTS["XR26-System"] + "/"))
+        self.assertTrue(audio_tunings.DONOR_LIBRARY.startswith(layout.XR26_MOUNTS["XR26-System"] + "/"))
+        self.assertTrue(audio_tunings.AUDIO_PREFERENCE.startswith(layout.XR26_MOUNTS["XR26-SysOS"] + "/"))
+
+
 if __name__ == "__main__":
     unittest.main()

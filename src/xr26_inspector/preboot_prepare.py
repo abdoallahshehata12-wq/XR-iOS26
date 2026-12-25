@@ -7,11 +7,16 @@ import re
 from .role_apply import verify_identity
 from .system_deploy import EXPECTED_DEVICES, _layout, parse_mounts
 
-PREBOOT_DEVICE = "/dev/disk1s6"
-PREBOOT_MOUNT = "/mnt11"
-SYSTEM_MOUNT = "/mnt9"
-SYSOS_MOUNT = "/mnt10"
-APPOS_MOUNT = "/mnt1"
+from .layout import (
+    NATIVE_SYSTEM_MOUNT,
+    PREBOOT_DEVICE,
+    XR26_MOUNTS,
+)
+
+PREBOOT_MOUNT = XR26_MOUNTS["XR26-AppOS"]
+SYSTEM_MOUNT = XR26_MOUNTS["XR26-System"]
+SYSOS_MOUNT = XR26_MOUNTS["XR26-SysOS"]
+APPOS_MOUNT = NATIVE_SYSTEM_MOUNT  # legacy native-mount alias; verify before changing
 PREBOOT_LAYOUT_VERSION = 2
 CACHE_DIRECTORY = PREBOOT_MOUNT + "/Cryptexes/OS/System/Library/Caches"
 

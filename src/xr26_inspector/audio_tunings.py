@@ -7,12 +7,14 @@ import shlex
 from pathlib import PurePosixPath
 
 
-NATIVE_LIBRARY = "/mnt1/Library/Audio/Tunings/N841"
-SYSTEM_LIBRARY = "/mnt9/Library/Audio/Tunings/N841"
-DONOR_LIBRARY = "/mnt9/Library/Audio/Tunings/N104"
-NATIVE_SYSTEM = "/mnt1/System/Library/Audio/Tunings"
-SYSTEM_SYSTEM = "/mnt9/System/Library/Audio/Tunings"
-AUDIO_PREFERENCE = "/mnt10/mobile/Library/Preferences/com.apple.audio.virtualaudio.plist"
+from .layout import NATIVE_SYSTEM_MOUNT, XR26_MOUNTS
+
+NATIVE_LIBRARY = f"{NATIVE_SYSTEM_MOUNT}/Library/Audio/Tunings/N841"
+SYSTEM_LIBRARY = f"{XR26_MOUNTS['XR26-System']}/Library/Audio/Tunings/N841"
+DONOR_LIBRARY = f"{XR26_MOUNTS['XR26-System']}/Library/Audio/Tunings/N104"
+NATIVE_SYSTEM = f"{NATIVE_SYSTEM_MOUNT}/System/Library/Audio/Tunings"
+SYSTEM_SYSTEM = f"{XR26_MOUNTS['XR26-System']}/System/Library/Audio/Tunings"
+AUDIO_PREFERENCE = f"{XR26_MOUNTS['XR26-SysOS']}/mobile/Library/Preferences/com.apple.audio.virtualaudio.plist"
 
 PLIST_SUFFIXES = {".austrip", ".aupreset", ".propstrip", ".plist"}
 SAFE_FILENAME = re.compile(r"[A-Za-z0-9._-]+\Z")
