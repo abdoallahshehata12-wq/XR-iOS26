@@ -8,9 +8,11 @@ from .apfs_container import ContainerReader
 from .role_apply import verify_identity
 from .system_deploy import EXPECTED_DEVICES, _layout
 
+from .layout import XR26_MOUNTS
+
 DATA_DEVICE = "/dev/disk1s12"
-DATA_MOUNT = "/mnt10"
-SYSTEM_MOUNT = "/mnt9"
+DATA_MOUNT = XR26_MOUNTS["XR26-SysOS"]
+SYSTEM_MOUNT = XR26_MOUNTS["XR26-System"]
 
 # The official 23A355 OS image has /private/var owned by mobile:staff with
 # mode 0755.  fastcopy --sync-tree attempts to copy the source directory's

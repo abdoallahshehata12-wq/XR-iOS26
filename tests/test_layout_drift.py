@@ -18,5 +18,15 @@ class LayoutDriftTests(unittest.TestCase):
         self.assertEqual(collisions, [(layout.NATIVE_SYSTEM_MOUNT, "/dev/disk1s9")])
 
 
+
+    def test_data_modules_use_layout_mounts(self):
+        from xr26_inspector import data_migration, data_prepare, service_state
+
+        self.assertEqual(service_state.DATA_MOUNT, layout.XR26_MOUNTS["XR26-SysOS"])
+        self.assertEqual(data_migration.DATA_MOUNT, layout.XR26_MOUNTS["XR26-SysOS"])
+        self.assertEqual(data_prepare.DATA_MOUNT, layout.XR26_MOUNTS["XR26-SysOS"])
+        self.assertEqual(data_prepare.SYSTEM_MOUNT, layout.XR26_MOUNTS["XR26-System"])
+
+
 if __name__ == "__main__":
     unittest.main()

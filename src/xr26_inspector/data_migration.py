@@ -14,8 +14,10 @@ from .apfs_role import inspect_block
 from .role_apply import verify_identity
 from .system_deploy import _layout, parse_mounts
 
+from .layout import XR26_MOUNTS
+
 DATA_DEVICE = "/dev/disk1s12"
-DATA_MOUNT = "/mnt10"
+DATA_MOUNT = XR26_MOUNTS["XR26-SysOS"]
 PREFERENCES = DATA_MOUNT + "/mobile/Library/Preferences"
 MARKER = PREFERENCES + "/com.apple.migration.plist"
 PRODUCT_BUILD = "23A355"

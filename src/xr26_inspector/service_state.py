@@ -14,8 +14,10 @@ from pathlib import Path
 from .role_apply import verify_identity
 from .system_deploy import _layout, parse_mounts
 
+from .layout import XR26_MOUNTS
+
 DATA_DEVICE = "/dev/disk1s12"
-DATA_MOUNT = "/mnt10"
+DATA_MOUNT = XR26_MOUNTS["XR26-SysOS"]
 DIRECTORY = DATA_MOUNT + "/db/com.apple.xpc.launchd"
 FILES = ("disabled.plist", "disabled.501.plist")
 CAMERA_SERVICES = ("com.apple.applecamerad", "com.apple.cameracaptured",
